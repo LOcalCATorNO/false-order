@@ -149,22 +149,26 @@ function taskOnline(t){
 }
 function use(){
  if(panel.open||mode==='menu')return;
- if(nearest){beep(340);if(mode==='solo')useSolo(nearest);else useOnline(nearest);}
+ const active=stations.find(s=>s.room===roomAt(player.x,player.z).id&&Math.hypot(s.x-player.x,s.z-player.z)<1.86);
+ if(active){beep(340);if(mode==='solo')useSolo(active);else useOnline(active);}
  else if(mode==='online')travelMenu();
 }
 $('#solo').addEventListener('click',beginSolo);$('#online').addEventListener('click',startRoomForm);
-$('#touch-use').addEventListener('click',use);$('#touch-menu').addEventListener('click',pause);
+$('#touch-use').addEventListener('click',use);$('#touch-map').addEventListener('click',tablet);$('#touch-menu').addEventListener('click',pause);
 for(const b of document.querySelectorAll('[data-move]')){
  const k=b.dataset.move;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);keys.add(k);});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>keys.delete(k));
 }
 function tablet(){
  if(panel.open||mode==='menu')return;
- const [b]=modal('tablet','ПЛАНШЕТ / 07','План объекта',[mode==='solo'?'Стрелки показывают проходы между секторами.':'В сетевом режиме переход между секторами подтверждается сервером.'],[['Закрыть',resume,'primary']]);
+ const [b]=modal('tablet','ПЛАНШЕТ / 07','План объекта',[mode==='solo'?'В инструктаже можно идти пешком или выбрать точку на плане.':'В сетевом режиме переход между секторами подтверждается сервером.'],[['Закрыть',resume,'primary']]);
  const map=el('div');map.className='map-grid';
  const room=roomAt(player.x,player.z).id;
  for(const r of rooms){
-  const cell=el('div');cell.className='map-cell';if(r.id===room)cell.classList.add('current');
+  const cell=mode==='solo'?button('',()=>{
+   const spot=stations.find(s=>s.room===r.id);if(!spot)return;
+   player.x=spot.x;player.z=spot.z+(r.id==='atrium'?-1.28:1.28);player.yaw=r.id==='atrium'?Math.PI:0;player.pitch=0;resume();
+  },'map-cell'):el('div');cell.className='map-cell';if(r.id===room)cell.classList.add('current');
   const label=el('strong',r.name);cell.append(label);
   if(r.id===room)cell.append(el('span','Ты здесь'));
   else if(mode==='solo'&&track.some(t=>t.id===r.id))cell.append(el('span',training.done.has(r.id)?'Подтверждён':'Проверить'));
